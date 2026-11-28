@@ -14,9 +14,10 @@ interface BuildSlotsArgs {
   service: Service;
   businessHours: BusinessHour[];
   blockedDates: BlockedDate[];
+  // Busy times from get_booked_slots (pending/confirmed only, no status).
   appointments: Pick<
     Appointment,
-    "appointment_date" | "start_time" | "end_time" | "status"
+    "appointment_date" | "start_time" | "end_time"
   >[];
   settings: Pick<
     BusinessSettings,
@@ -57,9 +58,7 @@ export const buildAvailableSlots = ({
   if (!openAt || !closeAt) return [];
 
   const sameDayAppointments = appointments.filter(
-    (a) =>
-      a.status !== "cancelled" &&
-      a.appointment_date?.slice(0, 10) === dateStr
+    (a) => a.appointment_date?.slice(0, 10) === dateStr
   );
 
   const slots: TimeSlot[] = [];

@@ -19,6 +19,7 @@ export default function Appointments() {
   const [search, setSearch] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [active, setActive] = useState<AppointmentWithService | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -37,6 +38,7 @@ export default function Appointments() {
 
   const updateStatus = async (id: string, status: AppointmentStatus) => {
     setUpdatingId(id);
+    setActionError(null);
     const { error } = await supabase
       .from("appointments")
       .update({ status })
@@ -44,6 +46,13 @@ export default function Appointments() {
     if (!error) {
       setRows((r) => r.map((x) => (x.id === id ? { ...x, status } : x)));
       if (active && active.id === id) setActive({ ...active, status });
+    } else {
+      // The previous value stays in place.
+      setActionError(
+        error.code === "23P01"
+          ? "This time overlaps another booking."
+          : error.message || "Could not update this appointment. Please try again."
+      );
     }
     setUpdatingId(null);
   };
@@ -66,6 +75,11 @@ export default function Appointments() {
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <p className="rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {actionError}
+        </p>
+      )}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap gap-2">
           {STATUSES.map((s) => (

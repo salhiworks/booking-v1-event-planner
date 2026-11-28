@@ -32,8 +32,9 @@ import type {
   Service,
   TimeSlot,
 } from "../../types";
-import { supabase } from "../../lib/supabase";
+import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 import { buildAvailableSlots } from "../../lib/availability";
+import { businessNow } from "../../lib/businessTime";
 import {
   formatDateLong,
   formatDuration,
@@ -73,7 +74,9 @@ export default function Booking({
 }: Props) {
   const [step, setStep] = useState<Step>(1);
   const [service, setService] = useState<Service | null>(null);
-  const [month, setMonth] = useState(startOfMonth(new Date()));
+  const [month, setMonth] = useState(() =>
+    startOfMonth(businessNow(settings?.time_zone))
+  );
   const [date, setDate] = useState<Date | null>(null);
   const [slot, setSlot] = useState<TimeSlot | null>(null);
   const [form, setForm] = useState({
@@ -85,8 +88,9 @@ export default function Booking({
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [monthAppointments, setMonthAppointments] = useState<
-    Pick<Appointment, "appointment_date" | "start_time" | "end_time" | "status">[]
+    Pick<Appointment, "appointment_date" | "start_time" | "end_time">[]
   >([]);
+  const [busyRefresh, setBusyRefresh] = useState(0);
   const [loadingAvail, setLoadingAvail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -119,30 +123,33 @@ export default function Booking({
     };
   }, []);
 
-  // Load appointments for the visible month whenever month changes
+  // Load busy times (no personal data) for the visible month whenever month changes
   useEffect(() => {
+    if (!isSupabaseConfigured) return;
     let cancelled = false;
     const loadAppointments = async () => {
       const from = toDbDate(startOfMonth(month));
       const to = toDbDate(endOfMonth(month));
-      const { data } = await supabase
-        .from("appointments")
-        .select("appointment_date,start_time,end_time,status")
-        .gte("appointment_date", from)
-        .lte("appointment_date", to);
+      const { data, error } = await supabase.rpc("get_booked_slots", {
+        p_from: from,
+        p_to: to,
+      });
       if (cancelled) return;
+      if (error) console.warn("Could not load booked times", error);
       setMonthAppointments(
-        (data as Pick<
-          Appointment,
-          "appointment_date" | "start_time" | "end_time" | "status"
-        >[]) ?? []
+        error
+          ? []
+          : ((data as Pick<
+              Appointment,
+              "appointment_date" | "start_time" | "end_time"
+            >[]) ?? [])
       );
     };
     loadAppointments();
     return () => {
       cancelled = true;
     };
-  }, [month]);
+  }, [month, busyRefresh]);
 
   const dayCells = useMemo(() => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
@@ -150,7 +157,7 @@ export default function Booking({
     return eachDayOfInterval({ start, end });
   }, [month]);
 
-  const today = startOfDay(new Date());
+  const today = startOfDay(businessNow(settings?.time_zone));
 
   const availableSlots = useMemo(() => {
     if (!service || !date) return [];
@@ -162,6 +169,7 @@ export default function Booking({
       blockedDates,
       appointments: monthAppointments,
       settings,
+      now: businessNow(settings?.time_zone),
     });
     setLoadingAvail(false);
     return result;
@@ -209,7 +217,22 @@ export default function Booking({
         notes: form.notes.trim() || null,
       };
       const { error } = await supabase.from("appointments").insert(payload);
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23P01") {
+          setSubmitError(
+            error.message ||
+              "That time was just booked. Please choose another time."
+          );
+          setSlot(null);
+          setBusyRefresh((n) => n + 1);
+          setStep(2);
+          return;
+        }
+        setSubmitError(
+          error.message || "We couldn't submit your request. Please try again."
+        );
+        return;
+      }
       setSuccess({
         service,
         date,
@@ -455,6 +478,11 @@ export default function Booking({
                       </span>
                     )}
                   </h4>
+                  {submitError && (
+                    <p className="mt-3 rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                      {submitError}
+                    </p>
+                  )}
                   {!date && (
                     <p className="mt-3 text-sm text-graphite/55">
                       Select a date to see open times.
@@ -507,7 +535,10 @@ export default function Booking({
                   </button>
                   <button
                     disabled={!date || !slot}
-                    onClick={() => setStep(3)}
+                    onClick={() => {
+                      setSubmitError(null);
+                      setStep(3);
+                    }}
                     className={`btn-primary ${
                       !date || !slot ? "opacity-40 cursor-not-allowed" : ""
                     }`}

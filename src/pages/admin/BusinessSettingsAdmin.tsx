@@ -11,6 +11,7 @@ type Draft = {
   business_address: string;
   slot_interval_minutes: number;
   booking_notice_hours: number;
+  time_zone: string;
 };
 
 const empty: Draft = {
@@ -20,6 +21,7 @@ const empty: Draft = {
   business_address: "",
   slot_interval_minutes: 30,
   booking_notice_hours: 24,
+  time_zone: "",
 };
 
 export default function BusinessSettingsAdmin() {
@@ -47,6 +49,7 @@ export default function BusinessSettingsAdmin() {
           business_address: row.business_address ?? "",
           slot_interval_minutes: row.slot_interval_minutes ?? 30,
           booking_notice_hours: row.booking_notice_hours ?? 24,
+          time_zone: row.time_zone ?? "",
         });
       }
       setLoading(false);
@@ -66,6 +69,7 @@ export default function BusinessSettingsAdmin() {
         business_address: draft.business_address || null,
         slot_interval_minutes: Number(draft.slot_interval_minutes),
         booking_notice_hours: Number(draft.booking_notice_hours),
+        time_zone: draft.time_zone.trim() || "America/New_York",
       };
       if (draft.id) {
         const { error } = await supabase
@@ -189,6 +193,19 @@ export default function BusinessSettingsAdmin() {
                   })
                 }
               />
+            </Field>
+            <Field label="Time Zone">
+              <input
+                className="input-elegant"
+                placeholder="America/New_York"
+                value={draft.time_zone}
+                onChange={(e) =>
+                  setDraft({ ...draft, time_zone: e.target.value })
+                }
+              />
+              <p className="mt-2 text-xs text-graphite/55">
+                IANA time zone, e.g. America/New_York
+              </p>
             </Field>
           </div>
         </div>
