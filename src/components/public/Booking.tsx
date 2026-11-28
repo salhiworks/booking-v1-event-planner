@@ -11,19 +11,7 @@ import {
   Send,
   User,
 } from "lucide-react";
-import {
-  addMonths,
-  eachDayOfInterval,
-  endOfMonth,
-  format,
-  isBefore,
-  isSameDay,
-  isSameMonth,
-  startOfDay,
-  startOfMonth,
-  startOfWeek,
-  endOfWeek,
-} from "date-fns";
+import { addMonths, eachDayOfInterval, endOfMonth, format, isBefore, isSameDay, isSameMonth, startOfDay, startOfMonth, startOfWeek, endOfWeek, addDays, subDays } from "date-fns";
 import type {
   Appointment,
   BlockedDate,
@@ -147,8 +135,10 @@ export default function Booking({
     if (!isSupabaseConfigured) return;
     let cancelled = false;
     const loadAppointments = async () => {
-      const from = toDbDate(startOfMonth(month));
-      const to = toDbDate(endOfMonth(month));
+      // The calendar also shows (and lets visitors pick) the first and last days of
+      // the neighbouring months, so load their busy times too (at most 45 days).
+      const from = toDbDate(subDays(startOfMonth(month), 7));
+      const to = toDbDate(addDays(endOfMonth(month), 7));
       const { data, error } = await supabase.rpc("get_booked_slots", {
         p_from: from,
         p_to: to,
