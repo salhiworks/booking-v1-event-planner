@@ -17,6 +17,7 @@ export const DEMO_SETTINGS: BusinessSettings = {
   business_address: "221 Hayes Street, Suite 3 · San Francisco, CA",
   slot_interval_minutes: 30,
   booking_notice_hours: 24,
+  time_zone: "America/New_York",
   created_at: new Date().toISOString(),
 };
 

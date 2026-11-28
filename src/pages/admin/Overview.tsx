@@ -16,6 +16,8 @@ import {
   parseDbDate,
   safeFormatDate,
 } from "../../lib/format";
+import { useBusinessSettings } from "../../hooks/useBusinessSettings";
+import { businessToday, resolveTimeZone } from "../../lib/businessTime";
 
 const StatCard = ({
   icon: Icon,
@@ -83,11 +85,20 @@ export default function Overview() {
     };
   }, []);
 
+  const {
+    settings,
+    loading: settingsLoading,
+    failed: settingsFailed,
+  } = useBusinessSettings();
+  // "Today" is the business day; the device date only until settings load.
+  const zone =
+    settingsLoading || settingsFailed ? null : resolveTimeZone(settings);
   const today = useMemo(() => {
+    if (zone) return businessToday(zone);
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
-  }, []);
+  }, [zone]);
 
   const upcoming = useMemo(
     () =>
@@ -123,7 +134,7 @@ export default function Overview() {
     .filter((a) => {
       const d = parseDbDate(a.appointment_date);
       if (!d) return false;
-      const cutoff = new Date();
+      const cutoff = new Date(today);
       cutoff.setDate(cutoff.getDate() - 30);
       return d >= cutoff && a.status !== "cancelled";
     })
@@ -229,7 +240,7 @@ export default function Overview() {
               Today
             </p>
             <p className="mt-1 text-sm text-graphite/75">
-              {formatDateLong(new Date())}
+              {formatDateLong(today)}
             </p>
           </div>
         </div>

@@ -5,10 +5,13 @@ import type { BusinessSettings } from "../types";
 export const useBusinessSettings = () => {
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const fetchSettings = async () => {
+      setFailed(false);
       try {
         const { data, error } = await supabase
           .from("business_settings")
@@ -18,7 +21,10 @@ export const useBusinessSettings = () => {
         if (error) throw error;
         if (!cancelled) setSettings(data ?? null);
       } catch {
-        if (!cancelled) setSettings(null);
+        if (!cancelled) {
+          setSettings(null);
+          setFailed(true);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -27,7 +33,9 @@ export const useBusinessSettings = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
-  return { settings, loading };
+  const reload = () => setAttempt((n) => n + 1);
+
+  return { settings, loading, failed, reload };
 };

@@ -34,7 +34,11 @@ import type {
 } from "../../types";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 import { buildAvailableSlots } from "../../lib/availability";
-import { businessNow } from "../../lib/businessTime";
+import {
+  businessNow,
+  businessToday,
+  resolveTimeZone,
+} from "../../lib/businessTime";
 import {
   formatDateLong,
   formatDuration,
@@ -49,6 +53,8 @@ interface Props {
   loadingServices: boolean;
   preselectedService: Service | null;
   onConsumedPreselect: () => void;
+  catalogFailed: boolean;
+  onRetryCatalog: () => void;
 }
 
 type Step = 1 | 2 | 3 | 4;
@@ -71,11 +77,15 @@ export default function Booking({
   loadingServices,
   preselectedService,
   onConsumedPreselect,
+  catalogFailed,
+  onRetryCatalog,
 }: Props) {
+  // The business time zone; null = settings row without a valid time_zone.
+  const zone = resolveTimeZone(settings);
   const [step, setStep] = useState<Step>(1);
   const [service, setService] = useState<Service | null>(null);
   const [month, setMonth] = useState(() =>
-    startOfMonth(businessNow(settings?.time_zone))
+    startOfMonth(zone ? businessToday(zone) : new Date())
   );
   const [date, setDate] = useState<Date | null>(null);
   const [slot, setSlot] = useState<TimeSlot | null>(null);
@@ -91,6 +101,12 @@ export default function Booking({
     Pick<Appointment, "appointment_date" | "start_time" | "end_time">[]
   >([]);
   const [busyRefresh, setBusyRefresh] = useState(0);
+  // get_booked_slots: "missing" = older SQL without the function.
+  const [busyState, setBusyState] = useState<"ok" | "missing" | "failed">(
+    "ok"
+  );
+  const [configFailed, setConfigFailed] = useState(false);
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [loadingAvail, setLoadingAvail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -114,14 +130,17 @@ export default function Booking({
         supabase.from("blocked_dates").select("*"),
       ]);
       if (cancelled) return;
+      setConfigFailed(Boolean(hoursRes.error || blocksRes.error));
       if (hoursRes.data) setBusinessHours(hoursRes.data as BusinessHour[]);
       if (blocksRes.data) setBlockedDates(blocksRes.data as BlockedDate[]);
     };
-    loadConfig();
+    loadConfig().catch(() => {
+      if (!cancelled) setConfigFailed(true);
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [configAttempt]);
 
   // Load busy times (no personal data) for the visible month whenever month changes
   useEffect(() => {
@@ -135,7 +154,13 @@ export default function Booking({
         p_to: to,
       });
       if (cancelled) return;
-      if (error) console.warn("Could not load booked times", error);
+      setBusyState(
+        !error
+          ? "ok"
+          : error.code === "PGRST202" || error.code === "42883"
+          ? "missing"
+          : "failed"
+      );
       setMonthAppointments(
         error
           ? []
@@ -145,11 +170,40 @@ export default function Booking({
             >[]) ?? [])
       );
     };
-    loadAppointments();
+    loadAppointments().catch(() => {
+      if (!cancelled) setBusyState("failed");
+    });
     return () => {
       cancelled = true;
     };
   }, [month, busyRefresh]);
+
+  const retryAvailability = () => {
+    if (catalogFailed) onRetryCatalog();
+    setConfigAttempt((n) => n + 1);
+    setBusyRefresh((n) => n + 1);
+  };
+
+  // Shown instead of the time slots: never "all times free" on an error.
+  const notice: { title: string; detail?: string; retry?: boolean } | null =
+    catalogFailed || configFailed || busyState === "failed"
+      ? {
+          title: "We couldn't load the available times. Please try again.",
+          retry: true,
+        }
+      : busyState === "missing" || (!zone && settings?.time_zone === undefined)
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail:
+            "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.",
+        }
+      : !zone
+      ? {
+          title: "Online booking isn't set up yet.",
+          detail:
+            "Site owner: choose your business time zone in the dashboard Settings.",
+        }
+      : null;
 
   const dayCells = useMemo(() => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 0 });
@@ -157,10 +211,10 @@ export default function Booking({
     return eachDayOfInterval({ start, end });
   }, [month]);
 
-  const today = startOfDay(businessNow(settings?.time_zone));
+  const today = zone ? businessToday(zone) : startOfDay(new Date());
 
   const availableSlots = useMemo(() => {
-    if (!service || !date) return [];
+    if (!service || !date || !zone) return [];
     setLoadingAvail(true);
     const result = buildAvailableSlots({
       date,
@@ -169,11 +223,11 @@ export default function Booking({
       blockedDates,
       appointments: monthAppointments,
       settings,
-      now: businessNow(settings?.time_zone),
+      now: businessNow(zone),
     });
     setLoadingAvail(false);
     return result;
-  }, [service, date, businessHours, blockedDates, monthAppointments, settings]);
+  }, [service, date, businessHours, blockedDates, monthAppointments, settings, zone]);
 
   const isDateBlocked = (d: Date) =>
     blockedDates.some((b) => b.blocked_date?.slice(0, 10) === toDbDate(d));
@@ -322,7 +376,13 @@ export default function Booking({
                     Loading services…
                   </div>
                 )}
-                {!loadingServices && services.length === 0 && (
+                {catalogFailed && (
+                  <BookingNotice
+                    title="We couldn't load the available times. Please try again."
+                    onRetry={retryAvailability}
+                  />
+                )}
+                {!loadingServices && !catalogFailed && services.length === 0 && (
                   <div className="mt-8 rounded-2xl border border-dashed border-graphite/15 bg-white/50 p-8 text-center text-sm text-graphite/60">
                     No active services available yet. Please check back soon.
                   </div>
@@ -483,26 +543,33 @@ export default function Booking({
                       {submitError}
                     </p>
                   )}
-                  {!date && (
+                  {notice && (
+                    <BookingNotice
+                      title={notice.title}
+                      detail={notice.detail}
+                      onRetry={notice.retry ? retryAvailability : undefined}
+                    />
+                  )}
+                  {!notice && !date && (
                     <p className="mt-3 text-sm text-graphite/55">
                       Select a date to see open times.
                     </p>
                   )}
 
-                  {date && loadingAvail && (
+                  {!notice && date && loadingAvail && (
                     <div className="mt-3 flex items-center gap-2 text-sm text-graphite/60">
                       <Loader2 className="h-4 w-4 animate-spin text-gold-600" />
                       Loading times…
                     </div>
                   )}
 
-                  {date && !loadingAvail && availableSlots.length === 0 && (
+                  {!notice && date && !loadingAvail && availableSlots.length === 0 && (
                     <div className="mt-3 rounded-2xl border border-dashed border-graphite/15 bg-white/50 p-6 text-sm text-graphite/60">
                       No open times for this date — please try another day.
                     </div>
                   )}
 
-                  {date && availableSlots.length > 0 && (
+                  {!notice && date && availableSlots.length > 0 && (
                     <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                       {availableSlots.map((s) => {
                         const selected =
@@ -534,13 +601,13 @@ export default function Booking({
                     Back
                   </button>
                   <button
-                    disabled={!date || !slot}
+                    disabled={!date || !slot || !!notice}
                     onClick={() => {
                       setSubmitError(null);
                       setStep(3);
                     }}
                     className={`btn-primary ${
-                      !date || !slot ? "opacity-40 cursor-not-allowed" : ""
+                      !date || !slot || notice ? "opacity-40 cursor-not-allowed" : ""
                     }`}
                   >
                     Continue
@@ -789,3 +856,28 @@ const Row: React.FC<{ label: string; value: string | null }> = ({
     </span>
   </div>
 );
+
+function BookingNotice({
+  title,
+  detail,
+  onRetry,
+}: {
+  title: string;
+  detail?: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="mt-3 rounded-2xl border border-dashed border-graphite/15 bg-white/50 p-6 text-sm text-graphite/70">
+      <p className="text-graphite">{title}</p>
+      {detail && <p className="mt-1 text-xs text-graphite/55">{detail}</p>}
+      {onRetry && (
+        <button
+          onClick={onRetry}
+          className="btn-secondary mt-4 !py-2.5 !px-5 text-xs"
+        >
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}

@@ -12,9 +12,15 @@ import Footer from "../../components/public/Footer";
 import Testimonials from "../../components/public/Testimonials";
 
 export default function PublicSite() {
-  const { settings } = useBusinessSettings();
+  const {
+    settings,
+    failed: settingsFailed,
+    reload: reloadSettings,
+  } = useBusinessSettings();
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
+  const [servicesFailed, setServicesFailed] = useState(false);
+  const [servicesAttempt, setServicesAttempt] = useState(0);
   const [preselectedService, setPreselectedService] = useState<Service | null>(
     null
   );
@@ -22,6 +28,7 @@ export default function PublicSite() {
   useEffect(() => {
     let cancelled = false;
     const fetchServices = async () => {
+      setServicesFailed(false);
       try {
         const { data, error } = await supabase
           .from("services")
@@ -31,7 +38,10 @@ export default function PublicSite() {
         if (error) throw error;
         if (!cancelled) setServices((data as Service[]) ?? []);
       } catch {
-        if (!cancelled) setServices([]);
+        if (!cancelled) {
+          setServices([]);
+          setServicesFailed(true);
+        }
       } finally {
         if (!cancelled) setLoadingServices(false);
       }
@@ -40,7 +50,12 @@ export default function PublicSite() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [servicesAttempt]);
+
+  const retryCatalog = () => {
+    reloadSettings();
+    setServicesAttempt((n) => n + 1);
+  };
 
   const onBookService = (s: Service) => {
     setPreselectedService(s);
@@ -69,6 +84,8 @@ export default function PublicSite() {
           loadingServices={loadingServices}
           preselectedService={preselectedService}
           onConsumedPreselect={() => setPreselectedService(null)}
+          catalogFailed={settingsFailed || servicesFailed}
+          onRetryCatalog={retryCatalog}
         />
       </main>
       <Footer settings={settings} />

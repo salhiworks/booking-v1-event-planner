@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import type { BusinessSettings } from "../../types";
+import { DEFAULT_TIME_ZONE, timeZoneOptions } from "../../lib/businessTime";
 
 type Draft = {
   id?: string;
@@ -21,7 +22,7 @@ const empty: Draft = {
   business_address: "",
   slot_interval_minutes: 30,
   booking_notice_hours: 24,
-  time_zone: "",
+  time_zone: DEFAULT_TIME_ZONE,
 };
 
 export default function BusinessSettingsAdmin() {
@@ -49,7 +50,7 @@ export default function BusinessSettingsAdmin() {
           business_address: row.business_address ?? "",
           slot_interval_minutes: row.slot_interval_minutes ?? 30,
           booking_notice_hours: row.booking_notice_hours ?? 24,
-          time_zone: row.time_zone ?? "",
+          time_zone: row.time_zone ?? DEFAULT_TIME_ZONE,
         });
       }
       setLoading(false);
@@ -69,7 +70,7 @@ export default function BusinessSettingsAdmin() {
         business_address: draft.business_address || null,
         slot_interval_minutes: Number(draft.slot_interval_minutes),
         booking_notice_hours: Number(draft.booking_notice_hours),
-        time_zone: draft.time_zone.trim() || "America/New_York",
+        time_zone: draft.time_zone.trim() || DEFAULT_TIME_ZONE,
       };
       if (draft.id) {
         const { error } = await supabase
@@ -89,7 +90,12 @@ export default function BusinessSettingsAdmin() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2200);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not save settings.");
+      // Supabase errors are plain objects with a message (e.g. an invalid time zone).
+      const message =
+        e && typeof e === "object" && "message" in e
+          ? String((e as { message: unknown }).message)
+          : "";
+      setError(message || "Could not save settings.");
     } finally {
       setSaving(false);
     }
@@ -195,16 +201,21 @@ export default function BusinessSettingsAdmin() {
               />
             </Field>
             <Field label="Time Zone">
-              <input
+              <select
                 className="input-elegant"
-                placeholder="America/New_York"
                 value={draft.time_zone}
                 onChange={(e) =>
                   setDraft({ ...draft, time_zone: e.target.value })
                 }
-              />
+              >
+                {timeZoneOptions(draft.time_zone).map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
+              </select>
               <p className="mt-2 text-xs text-graphite/55">
-                IANA time zone, e.g. America/New_York
+                Bookings, availability and booking notice use this time zone.
               </p>
             </Field>
           </div>
