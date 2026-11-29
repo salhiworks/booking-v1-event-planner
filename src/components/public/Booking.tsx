@@ -97,6 +97,7 @@ export default function Booking({
     email: "",
     phone: "",
     notes: "",
+    guests: "",
   });
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
@@ -244,7 +245,7 @@ export default function Booking({
     setService(null);
     setDate(null);
     setSlot(null);
-    setForm({ full_name: "", email: "", phone: "", notes: "" });
+    setForm({ full_name: "", email: "", phone: "", notes: "", guests: "" });
     setSuccess(null);
     setSubmitError(null);
   };
@@ -267,7 +268,11 @@ export default function Booking({
         start_time: toDbTime(slot.start),
         end_time: toDbTime(slot.end),
         status: "pending" as const,
-        notes: form.notes.trim() || null,
+        // The guest count is saved with the notes, as "Guests: …" on its own line.
+        notes:
+          [form.notes.trim(), form.guests.trim() && `Guests: ${form.guests.trim()}`]
+            .filter(Boolean)
+            .join("\n") || null,
       };
       const { error } = await supabase.from("appointments").insert(payload);
       if (error) {
@@ -670,15 +675,9 @@ export default function Booking({
                       id="booking-guests"
                       className="input-elegant"
                       placeholder="e.g. 120 guests, weekend, outdoor"
+                      value={form.guests}
                       onChange={(e) =>
-                        setForm({
-                          ...form,
-                          notes:
-                            (form.notes
-                              ? form.notes.split("\nGuests:")[0].trim() +
-                                "\n"
-                              : "") + `Guests: ${e.target.value}`,
-                        })
+                        setForm({ ...form, guests: e.target.value })
                       }
                     />
                   </Field>
