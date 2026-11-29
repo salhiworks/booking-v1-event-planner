@@ -76,8 +76,9 @@ export default function BlockedDatesAdmin() {
           <h3 className="font-display text-xl text-graphite">Add blocked date</h3>
 
           <div>
-            <label className="label-elegant">Date</label>
+            <label className="label-elegant" htmlFor="blocked-date">Date</label>
             <input
+              id="blocked-date"
               type="date"
               required
               className="input-elegant mt-2"
@@ -86,8 +87,9 @@ export default function BlockedDatesAdmin() {
             />
           </div>
           <div>
-            <label className="label-elegant">Reason (optional)</label>
+            <label className="label-elegant" htmlFor="blocked-reason">Reason (optional)</label>
             <input
+              id="blocked-reason"
               className="input-elegant mt-2"
               placeholder="Studio offsite, holiday…"
               value={reason}

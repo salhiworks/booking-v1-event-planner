@@ -229,8 +229,9 @@ export default function ServicesAdmin() {
 
           <div className="mt-6 space-y-5">
             <div>
-              <label className="label-elegant">Service name</label>
+              <label className="label-elegant" htmlFor="service-name">Service name</label>
               <input
+                id="service-name"
                 className="input-elegant mt-2"
                 placeholder="Full-Service Event Planning"
                 value={editor.name}
@@ -240,8 +241,9 @@ export default function ServicesAdmin() {
               />
             </div>
             <div>
-              <label className="label-elegant">Description</label>
+              <label className="label-elegant" htmlFor="service-description">Description</label>
               <textarea
+                id="service-description"
                 className="input-elegant mt-2 min-h-[110px] resize-none"
                 placeholder="A short, calm description of what this service includes…"
                 value={editor.description}
@@ -252,8 +254,9 @@ export default function ServicesAdmin() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="label-elegant">Duration (minutes)</label>
+                <label className="label-elegant" htmlFor="service-duration">Duration (minutes)</label>
                 <input
+                  id="service-duration"
                   type="number"
                   min={5}
                   step={5}
@@ -268,8 +271,9 @@ export default function ServicesAdmin() {
                 />
               </div>
               <div>
-                <label className="label-elegant">Price</label>
+                <label className="label-elegant" htmlFor="service-price">Price</label>
                 <input
+                  id="service-price"
                   type="number"
                   min={0}
                   step={10}

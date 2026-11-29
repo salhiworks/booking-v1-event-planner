@@ -156,6 +156,7 @@ export default function HoursAdmin() {
                     <span className="relative">
                       <input
                         type="checkbox"
+                        aria-label={`Open on ${DAYS[h.weekday]}`}
                         className="peer sr-only"
                         checked={h.is_open}
                         onChange={(e) => {
@@ -172,6 +173,7 @@ export default function HoursAdmin() {
                 <td className="px-6 py-4">
                   <input
                     type="time"
+                    aria-label={`${DAYS[h.weekday]} opens at`}
                     disabled={!h.is_open}
                     value={h.start_time}
                     onChange={(e) => {
@@ -185,6 +187,7 @@ export default function HoursAdmin() {
                 <td className="px-6 py-4">
                   <input
                     type="time"
+                    aria-label={`${DAYS[h.weekday]} closes at`}
                     disabled={!h.is_open}
                     value={h.end_time}
                     onChange={(e) => {

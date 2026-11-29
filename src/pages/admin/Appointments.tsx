@@ -199,6 +199,7 @@ export default function Appointments() {
                       onClick={(e) => e.stopPropagation()}
                     >
                       <select
+                        aria-label={`Status for ${a.full_name}`}
                         className="rounded-lg border border-graphite/15 bg-white/80 px-3 py-1.5 text-xs"
                         value={a.status}
                         disabled={updatingId === a.id}
@@ -248,6 +249,7 @@ export default function Appointments() {
           </div>
           <div className="mt-8 flex items-center gap-3">
             <select
+              aria-label="Status"
               className="input-elegant"
               value={active.status}
               onChange={(e) =>

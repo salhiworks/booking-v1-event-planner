@@ -147,8 +147,9 @@ export default function BusinessSettingsAdmin() {
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Studio name">
+          <Field label="Studio name" htmlFor="settings-name">
             <input
+              id="settings-name"
               className="input-elegant"
               value={draft.business_name}
               onChange={(e) =>
@@ -156,8 +157,9 @@ export default function BusinessSettingsAdmin() {
               }
             />
           </Field>
-          <Field label="Studio email">
+          <Field label="Studio email" htmlFor="settings-email">
             <input
+              id="settings-email"
               type="email"
               className="input-elegant"
               value={draft.business_email}
@@ -166,8 +168,9 @@ export default function BusinessSettingsAdmin() {
               }
             />
           </Field>
-          <Field label="Studio phone">
+          <Field label="Studio phone" htmlFor="settings-phone">
             <input
+              id="settings-phone"
               className="input-elegant"
               value={draft.business_phone}
               onChange={(e) =>
@@ -175,8 +178,9 @@ export default function BusinessSettingsAdmin() {
               }
             />
           </Field>
-          <Field label="Studio address">
+          <Field label="Studio address" htmlFor="settings-address">
             <input
+              id="settings-address"
               className="input-elegant"
               value={draft.business_address}
               onChange={(e) =>
@@ -194,8 +198,9 @@ export default function BusinessSettingsAdmin() {
             Tune the calendar that clients see on the public booking page.
           </p>
           <div className="mt-5 grid gap-5 md:grid-cols-2">
-            <Field label="Slot interval (minutes)">
+            <Field label="Slot interval (minutes)" htmlFor="settings-slot-interval">
               <input
+                id="settings-slot-interval"
                 type="number"
                 min={5}
                 step={5}
@@ -209,8 +214,9 @@ export default function BusinessSettingsAdmin() {
                 }
               />
             </Field>
-            <Field label="Booking notice (hours)">
+            <Field label="Booking notice (hours)" htmlFor="settings-booking-notice">
               <input
+                id="settings-booking-notice"
                 type="number"
                 min={0}
                 step={1}
@@ -224,8 +230,9 @@ export default function BusinessSettingsAdmin() {
                 }
               />
             </Field>
-            <Field label="Time Zone">
+            <Field label="Time Zone" htmlFor="settings-time-zone">
               <select
+                id="settings-time-zone"
                 className="input-elegant"
                 value={draft.time_zone}
                 onChange={(e) =>
@@ -260,14 +267,14 @@ export default function BusinessSettingsAdmin() {
         </div>
 
         {error && (
-          <p className="rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <p role="alert" className="rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {error}
           </p>
         )}
 
         <div className="flex items-center justify-end gap-3 pt-2">
           {saved && (
-            <span className="inline-flex items-center gap-2 text-sm text-emerald-700">
+            <span role="status" className="inline-flex items-center gap-2 text-sm text-emerald-700">
               <CheckCircle2 className="h-4 w-4" /> Saved
             </span>
           )}
@@ -315,13 +322,15 @@ export default function BusinessSettingsAdmin() {
 
 const Field = ({
   label,
+  htmlFor,
   children,
 }: {
   label: string;
+  htmlFor: string;
   children: React.ReactNode;
 }) => (
   <div>
-    <label className="label-elegant">{label}</label>
+    <label className="label-elegant" htmlFor={htmlFor}>{label}</label>
     <div className="mt-2">{children}</div>
   </div>
 );
