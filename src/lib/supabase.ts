@@ -31,6 +31,12 @@ export const isSupabaseConfigured =
   !looksPlaceholder(rawKey) &&
   isHttpUrl(rawUrl);
 
+// A fresh Supabase project without the booking tables (Full Setup SQL not run yet).
+export const isMissingTableError = (e: unknown) => {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "PGRST205" || code === "42P01";
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Demo client (used when env vars are missing or still placeholders).
 // Mimics the chainable Supabase query builder for the methods we use,
@@ -147,7 +153,6 @@ export const supabase: SupabaseClient = isSupabaseConfigured
   : createDemoClient();
 
 if (!isSupabaseConfigured) {
-  // eslint-disable-next-line no-console
   console.info(
     "[Supabase] Demo mode is active because VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY is missing. Add them to .env to enable the real backend."
   );

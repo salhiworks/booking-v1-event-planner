@@ -14,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { useBusinessSettings } from "../../hooks/useBusinessSettings";
+import { resolveTimeZone } from "../../lib/businessTime";
 
 interface Props {
   session: Session;
@@ -33,6 +35,14 @@ const nav = [
 export default function AdminLayout({ session, onSignOut, children }: Props) {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  // The header date is the business day; the device date only until settings load.
+  const {
+    settings,
+    loading: settingsLoading,
+    failed: settingsFailed,
+  } = useBusinessSettings();
+  const zone =
+    settingsLoading || settingsFailed ? null : resolveTimeZone(settings);
   const current = nav.find((n) =>
     n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)
   );
@@ -81,6 +91,7 @@ export default function AdminLayout({ session, onSignOut, children }: Props) {
               <button
                 onClick={() => setOpen(false)}
                 className="lg:hidden rounded-full border border-graphite/15 p-1.5"
+                aria-label="Close menu"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -159,12 +170,13 @@ export default function AdminLayout({ session, onSignOut, children }: Props) {
                 </h1>
               </div>
               <p className="text-sm text-graphite/55">
-                {new Date().toLocaleDateString(undefined, {
+                {new Intl.DateTimeFormat("en-US", {
                   weekday: "long",
                   month: "long",
                   day: "numeric",
                   year: "numeric",
-                })}
+                  ...(zone ? { timeZone: zone } : {}),
+                }).format(new Date())}
               </p>
             </header>
             <div className="pt-8">{children}</div>

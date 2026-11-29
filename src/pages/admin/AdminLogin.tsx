@@ -93,11 +93,12 @@ export default function AdminLogin() {
 
           <form onSubmit={submit} className="mt-8 space-y-5">
             <div>
-              <label className="label-elegant flex items-center gap-1.5">
+              <label htmlFor="admin-email" className="label-elegant flex items-center gap-1.5">
                 <Mail className="h-4 w-4" />
                 Email
               </label>
               <input
+                id="admin-email"
                 type="email"
                 required
                 className="input-elegant mt-2"
@@ -107,11 +108,12 @@ export default function AdminLogin() {
               />
             </div>
             <div>
-              <label className="label-elegant flex items-center gap-1.5">
+              <label htmlFor="admin-password" className="label-elegant flex items-center gap-1.5">
                 <Lock className="h-4 w-4" />
                 Password
               </label>
               <input
+                id="admin-password"
                 type="password"
                 required
                 className="input-elegant mt-2"

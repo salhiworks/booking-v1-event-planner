@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { isMissingTableError, supabase } from "../../lib/supabase";
 import type { Service } from "../../types";
 import { useBusinessSettings } from "../../hooks/useBusinessSettings";
 import Navbar from "../../components/public/Navbar";
@@ -15,11 +15,13 @@ export default function PublicSite() {
   const {
     settings,
     failed: settingsFailed,
+    missingTable: settingsMissing,
     reload: reloadSettings,
   } = useBusinessSettings();
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
   const [servicesFailed, setServicesFailed] = useState(false);
+  const [servicesMissing, setServicesMissing] = useState(false);
   const [servicesAttempt, setServicesAttempt] = useState(0);
   const [preselectedService, setPreselectedService] = useState<Service | null>(
     null
@@ -29,6 +31,7 @@ export default function PublicSite() {
     let cancelled = false;
     const fetchServices = async () => {
       setServicesFailed(false);
+      setServicesMissing(false);
       try {
         const { data, error } = await supabase
           .from("services")
@@ -37,10 +40,11 @@ export default function PublicSite() {
           .order("price", { ascending: true });
         if (error) throw error;
         if (!cancelled) setServices((data as Service[]) ?? []);
-      } catch {
+      } catch (e) {
         if (!cancelled) {
           setServices([]);
           setServicesFailed(true);
+          setServicesMissing(isMissingTableError(e));
         }
       } finally {
         if (!cancelled) setLoadingServices(false);
@@ -85,6 +89,7 @@ export default function PublicSite() {
           preselectedService={preselectedService}
           onConsumedPreselect={() => setPreselectedService(null)}
           catalogFailed={settingsFailed || servicesFailed}
+          catalogMissing={settingsMissing || servicesMissing}
           onRetryCatalog={retryCatalog}
         />
       </main>

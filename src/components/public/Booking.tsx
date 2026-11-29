@@ -42,6 +42,8 @@ interface Props {
   preselectedService: Service | null;
   onConsumedPreselect: () => void;
   catalogFailed: boolean;
+  // The catalog tables don't exist yet (fresh database, setup SQL not run).
+  catalogMissing: boolean;
   onRetryCatalog: () => void;
 }
 
@@ -59,6 +61,18 @@ interface SuccessData {
 
 const stepLabels = ["Service", "Date & Time", "Your details", "Confirmation"];
 
+// Setup messages for the site owner: a fresh database vs an older one.
+const FRESH_DATABASE = {
+  title: "Online booking isn't set up yet.",
+  detail:
+    "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.",
+};
+const OUTDATED_DATABASE = {
+  title: "Online booking needs a database update.",
+  detail:
+    'Site owner: this database was set up with an earlier version of the guide. Don\'t run the Full Setup SQL again — it can\'t update existing tables. See "Database setup is out of date" in the project README.',
+};
+
 export default function Booking({
   services,
   settings,
@@ -66,6 +80,7 @@ export default function Booking({
   preselectedService,
   onConsumedPreselect,
   catalogFailed,
+  catalogMissing,
   onRetryCatalog,
 }: Props) {
   // The business time zone; null = settings row without a valid time_zone.
@@ -95,7 +110,6 @@ export default function Booking({
   );
   const [configFailed, setConfigFailed] = useState(false);
   const [configAttempt, setConfigAttempt] = useState(0);
-  const [loadingAvail, setLoadingAvail] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<SuccessData | null>(null);
@@ -176,17 +190,15 @@ export default function Booking({
 
   // Shown instead of the time slots: never "all times free" on an error.
   const notice: { title: string; detail?: string; retry?: boolean } | null =
-    catalogFailed || configFailed || busyState === "failed"
+    catalogMissing
+      ? FRESH_DATABASE
+      : catalogFailed || configFailed || busyState === "failed"
       ? {
           title: "We couldn't load the available times. Please try again.",
           retry: true,
         }
       : busyState === "missing" || (!zone && settings?.time_zone === undefined)
-      ? {
-          title: "Online booking isn't set up yet.",
-          detail:
-            "Site owner: run the Full Setup SQL from the guide in the Supabase SQL Editor.",
-        }
+      ? OUTDATED_DATABASE
       : !zone
       ? {
           title: "Online booking isn't set up yet.",
@@ -205,8 +217,7 @@ export default function Booking({
 
   const availableSlots = useMemo(() => {
     if (!service || !date || !zone) return [];
-    setLoadingAvail(true);
-    const result = buildAvailableSlots({
+    return buildAvailableSlots({
       date,
       service,
       businessHours,
@@ -215,8 +226,6 @@ export default function Booking({
       settings,
       now: businessNow(zone),
     });
-    setLoadingAvail(false);
-    return result;
   }, [service, date, businessHours, blockedDates, monthAppointments, settings, zone]);
 
   const isDateBlocked = (d: Date) =>
@@ -366,12 +375,18 @@ export default function Booking({
                     Loading services…
                   </div>
                 )}
-                {catalogFailed && (
-                  <BookingNotice
-                    title="We couldn't load the available times. Please try again."
-                    onRetry={retryAvailability}
-                  />
-                )}
+                {catalogFailed &&
+                  (catalogMissing ? (
+                    <BookingNotice
+                      title={FRESH_DATABASE.title}
+                      detail={FRESH_DATABASE.detail}
+                    />
+                  ) : (
+                    <BookingNotice
+                      title="We couldn't load the available times. Please try again."
+                      onRetry={retryAvailability}
+                    />
+                  ))}
                 {!loadingServices && !catalogFailed && services.length === 0 && (
                   <div className="mt-8 rounded-2xl border border-dashed border-graphite/15 bg-white/50 p-8 text-center text-sm text-graphite/60">
                     No active services available yet. Please check back soon.
@@ -529,7 +544,7 @@ export default function Booking({
                     )}
                   </h4>
                   {submitError && (
-                    <p className="mt-3 rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <p role="alert" className="mt-3 rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                       {submitError}
                     </p>
                   )}
@@ -546,14 +561,7 @@ export default function Booking({
                     </p>
                   )}
 
-                  {!notice && date && loadingAvail && (
-                    <div className="mt-3 flex items-center gap-2 text-sm text-graphite/60">
-                      <Loader2 className="h-4 w-4 animate-spin text-gold-600" />
-                      Loading times…
-                    </div>
-                  )}
-
-                  {!notice && date && !loadingAvail && availableSlots.length === 0 && (
+                  {!notice && date && availableSlots.length === 0 && (
                     <div className="mt-3 rounded-2xl border border-dashed border-graphite/15 bg-white/50 p-6 text-sm text-graphite/60">
                       No open times for this date — please try another day.
                     </div>
@@ -618,8 +626,9 @@ export default function Booking({
                 </p>
 
                 <div className="mt-7 grid gap-4 sm:grid-cols-2">
-                  <Field label="Full name" icon={<User className="h-4 w-4" />}>
+                  <Field label="Full name" htmlFor="booking-full-name" icon={<User className="h-4 w-4" />}>
                     <input
+                      id="booking-full-name"
                       className="input-elegant"
                       placeholder="Eleanor Bishop"
                       value={form.full_name}
@@ -628,8 +637,9 @@ export default function Booking({
                       }
                     />
                   </Field>
-                  <Field label="Email" icon={<Mail className="h-4 w-4" />}>
+                  <Field label="Email" htmlFor="booking-email" icon={<Mail className="h-4 w-4" />}>
                     <input
+                      id="booking-email"
                       className="input-elegant"
                       type="email"
                       placeholder="eleanor@hostess.co"
@@ -639,8 +649,9 @@ export default function Booking({
                       }
                     />
                   </Field>
-                  <Field label="Phone" icon={<Phone className="h-4 w-4" />}>
+                  <Field label="Phone" htmlFor="booking-phone" icon={<Phone className="h-4 w-4" />}>
                     <input
+                      id="booking-phone"
                       className="input-elegant"
                       type="tel"
                       placeholder="+1 (415) 555 0102"
@@ -652,9 +663,11 @@ export default function Booking({
                   </Field>
                   <Field
                     label="Approx. guest count (optional)"
+                    htmlFor="booking-guests"
                     icon={<CalendarCheck className="h-4 w-4" />}
                   >
                     <input
+                      id="booking-guests"
                       className="input-elegant"
                       placeholder="e.g. 120 guests, weekend, outdoor"
                       onChange={(e) =>
@@ -672,10 +685,11 @@ export default function Booking({
                 </div>
 
                 <div className="mt-5">
-                  <label className="label-elegant">
+                  <label htmlFor="booking-notes" className="label-elegant">
                     Tell us about your event
                   </label>
                   <textarea
+                    id="booking-notes"
                     className="input-elegant mt-2 min-h-[120px] resize-none"
                     placeholder="Date, venue ideas, the feeling you'd like guests to leave with…"
                     value={form.notes}
@@ -686,7 +700,7 @@ export default function Booking({
                 </div>
 
                 {submitError && (
-                  <p className="mt-4 rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  <p role="alert" className="mt-4 rounded-xl border border-rose-300/60 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                     {submitError}
                   </p>
                 )}
@@ -705,23 +719,24 @@ export default function Booking({
                     ) : (
                       <Send className="h-4 w-4" />
                     )}
-                    Reserve consultation
+                    Request consultation
                   </button>
                 </div>
               </div>
             )}
 
             {step === 4 && success && (
-              <div className="text-center py-6">
+              <div role="status" className="text-center py-6">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-500 text-graphite shadow-glow">
                   <CheckCircle2 className="h-7 w-7" />
                 </div>
                 <h3 className="mt-6 font-display text-3xl text-graphite">
-                  Your consultation is reserved
+                  Consultation request received
                 </h3>
                 <p className="mt-3 text-graphite/70">
-                  Thank you, {success.full_name.split(" ")[0]}. We&apos;ll be
-                  in touch within one business day to confirm the details.
+                  Thank you, {success.full_name.split(" ")[0]}. Your request is
+                  pending — we&apos;ll be in touch within one business day to
+                  confirm the details.
                 </p>
 
                 <div className="mt-8 mx-auto max-w-md rounded-2xl border border-graphite/10 bg-white/70 p-6 text-left">
@@ -763,11 +778,12 @@ export default function Booking({
 
 const Field: React.FC<{
   label: string;
+  htmlFor: string;
   icon?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ label, icon, children }) => (
+}> = ({ label, htmlFor, icon, children }) => (
   <div>
-    <label className="label-elegant flex items-center gap-1.5">
+    <label htmlFor={htmlFor} className="label-elegant flex items-center gap-1.5">
       {icon}
       {label}
     </label>
@@ -821,8 +837,8 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
 
     <div className="mt-8 border-t border-ivory/10 pt-6 text-xs text-ivory/55 leading-relaxed">
       <p>
-        After you reserve, we&apos;ll send a confirmation email to plan our
-        discovery call. Bookings respect a notice window of{" "}
+        After you send your request, we&apos;ll email you to confirm and plan
+        our discovery call. Bookings respect a notice window of{" "}
         {settings?.booking_notice_hours ?? 24} hours.
       </p>
       <p className="mt-4">

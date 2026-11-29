@@ -71,6 +71,8 @@ export default function HoursAdmin() {
     setSaving(true);
     setError(null);
     setSaved(false);
+    // Ids of rows inserted by this save, kept even if a later row fails.
+    const insertedIds = new Map<number, string>();
     try {
       for (const h of hours) {
         const payload = {
@@ -92,7 +94,7 @@ export default function HoursAdmin() {
             .select("id")
             .single();
           if (error) throw error;
-          if (data?.id) h.id = data.id;
+          if (data?.id) insertedIds.set(h.weekday, data.id);
         }
       }
       setSaved(true);
@@ -100,6 +102,15 @@ export default function HoursAdmin() {
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Could not save hours.");
     } finally {
+      if (insertedIds.size > 0) {
+        setHours((prev) =>
+          prev.map((h) =>
+            insertedIds.has(h.weekday)
+              ? { ...h, id: insertedIds.get(h.weekday) }
+              : h
+          )
+        );
+      }
       setSaving(false);
     }
   };
