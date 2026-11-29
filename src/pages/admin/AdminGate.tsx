@@ -67,21 +67,26 @@ export default function AdminGate() {
     init();
 
     const { data: sub } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        setSession(newSession ?? null);
-        if (event === "SIGNED_OUT" || !newSession?.user) {
-          setIsAdmin(null);
-          hasCheckedAdmin.current = null;
-          setLoading(false);
-          return;
-        }
-        const uid = newSession.user.id;
-        if (hasCheckedAdmin.current !== uid) {
-          hasCheckedAdmin.current = uid;
-          setLoading(true);
-          await checkAdmin(uid);
-          setLoading(false);
-        }
+      (event, newSession) => {
+        // Supabase: never await another Supabase call inside this callback (it can
+        // deadlock the client, e.g. "Verifying access" forever). Run it right after.
+        setTimeout(async () => {
+          if (cancelled) return;
+          setSession(newSession ?? null);
+          if (event === "SIGNED_OUT" || !newSession?.user) {
+            setIsAdmin(null);
+            hasCheckedAdmin.current = null;
+            setLoading(false);
+            return;
+          }
+          const uid = newSession.user.id;
+          if (hasCheckedAdmin.current !== uid) {
+            hasCheckedAdmin.current = uid;
+            setLoading(true);
+            await checkAdmin(uid);
+            setLoading(false);
+          }
+        }, 0);
       }
     );
 
