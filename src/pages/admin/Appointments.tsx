@@ -12,6 +12,13 @@ const STATUSES: { value: AppointmentStatus | "all"; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+const queryAppointments = () =>
+  supabase
+    .from("appointments")
+    .select("*, services(id,name,duration_minutes,price)")
+    .order("appointment_date", { ascending: false })
+    .order("start_time", { ascending: false });
+
 export default function Appointments() {
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<AppointmentWithService[]>([]);
@@ -23,17 +30,22 @@ export default function Appointments() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("appointments")
-      .select("*, services(id,name,duration_minutes,price)")
-      .order("appointment_date", { ascending: false })
-      .order("start_time", { ascending: false });
+    const { data } = await queryAppointments();
     setRows((data as AppointmentWithService[]) ?? []);
     setLoading(false);
   };
 
+  // First load: loading already starts true; state is set when the data arrives.
   useEffect(() => {
-    load();
+    let active = true;
+    queryAppointments().then(({ data }) => {
+      if (!active) return;
+      setRows((data as AppointmentWithService[]) ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const updateStatus = async (id: string, status: AppointmentStatus) => {

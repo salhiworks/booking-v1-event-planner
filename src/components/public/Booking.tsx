@@ -115,13 +115,18 @@ export default function Booking({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<SuccessData | null>(null);
 
-  // Handle preselected service from services section
-  useEffect(() => {
+  // Handle preselected service from services section: adopt it while rendering
+  // (React's "adjust state when a prop changes"), then let the parent clear it.
+  const [seenPreselect, setSeenPreselect] = useState<Service | null>(null);
+  if (preselectedService !== seenPreselect) {
+    setSeenPreselect(preselectedService);
     if (preselectedService) {
       setService(preselectedService);
       setStep(2);
-      onConsumedPreselect();
     }
+  }
+  useEffect(() => {
+    if (preselectedService) onConsumedPreselect();
   }, [preselectedService, onConsumedPreselect]);
 
   // Load business hours + blocked dates once

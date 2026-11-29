@@ -4,6 +4,12 @@ import { supabase } from "../../lib/supabase";
 import type { BlockedDate } from "../../types";
 import { safeFormatDate } from "../../lib/format";
 
+const queryBlockedDates = () =>
+  supabase
+    .from("blocked_dates")
+    .select("*")
+    .order("blocked_date", { ascending: true });
+
 export default function BlockedDatesAdmin() {
   const [rows, setRows] = useState<BlockedDate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -14,16 +20,22 @@ export default function BlockedDatesAdmin() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("blocked_dates")
-      .select("*")
-      .order("blocked_date", { ascending: true });
+    const { data } = await queryBlockedDates();
     setRows((data as BlockedDate[]) ?? []);
     setLoading(false);
   };
 
+  // First load: loading already starts true; state is set when the data arrives.
   useEffect(() => {
-    load();
+    let active = true;
+    queryBlockedDates().then(({ data }) => {
+      if (!active) return;
+      setRows((data as BlockedDate[]) ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const add = async (e: React.FormEvent) => {

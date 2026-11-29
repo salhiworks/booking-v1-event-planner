@@ -21,6 +21,9 @@ const blank: DraftService = {
   is_active: true,
 };
 
+const queryServices = () =>
+  supabase.from("services").select("*").order("created_at", { ascending: false });
+
 export default function ServicesAdmin() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,16 +33,22 @@ export default function ServicesAdmin() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("services")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data } = await queryServices();
     setServices((data as Service[]) ?? []);
     setLoading(false);
   };
 
+  // First load: loading already starts true; state is set when the data arrives.
   useEffect(() => {
-    load();
+    let active = true;
+    queryServices().then(({ data }) => {
+      if (!active) return;
+      setServices((data as Service[]) ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const openNew = () => {
