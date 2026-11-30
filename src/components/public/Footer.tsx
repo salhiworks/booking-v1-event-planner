@@ -57,7 +57,7 @@ export default function Footer({ settings }: Props) {
               <li><a href="#services" className="hover:text-ivory">Services</a></li>
               <li><a href="#about" className="hover:text-ivory">About</a></li>
               <li><a href="#process" className="hover:text-ivory">Process</a></li>
-              <li><a href="#testimonials" className="hover:text-ivory">Stories</a></li>
+              <li><a href="#testimonials" className="hover:text-ivory">Planning</a></li>
               <li>
                 <Link to="/admin" className="hover:text-ivory">
                   Studio Login

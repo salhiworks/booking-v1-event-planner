@@ -12,7 +12,7 @@ const links = [
   { href: "#services", label: "Services" },
   { href: "#about", label: "Studio" },
   { href: "#process", label: "Process" },
-  { href: "#testimonials", label: "Stories" },
+  { href: "#testimonials", label: "Planning" },
   { href: "#booking", label: "Book" },
 ];
 

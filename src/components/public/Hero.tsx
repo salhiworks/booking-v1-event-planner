@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { heroImages } from "../../data/images";
 import { brandValue } from "../../data/brand";
 import type { BusinessSettings } from "../../types";
@@ -50,20 +50,18 @@ export default function Hero({ settings }: Props) {
           <div className="mt-12 flex items-center gap-8 text-sm">
             <div>
               <div className="flex items-center gap-1 text-gold-500">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-current" />
-                ))}
+                <Sparkles className="h-4 w-4" />
               </div>
               <p className="mt-2 text-graphite/60">
-                <span className="font-medium text-graphite">5.0 rating</span> ·
-                trusted by 120+ hosts
+                <span className="font-medium text-graphite">Book online</span> ·
+                start with a consultation
               </p>
             </div>
             <div className="hidden h-12 w-px bg-graphite/15 sm:block" />
             <div className="hidden sm:block">
-              <p className="text-2xl font-display text-graphite">12+ yrs</p>
+              <p className="text-2xl font-display text-graphite">Weddings</p>
               <p className="mt-1 text-graphite/60">
-                Designing weddings, galas & launches
+                Plus galas, birthdays & launches
               </p>
             </div>
           </div>

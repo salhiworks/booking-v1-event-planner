@@ -2,9 +2,9 @@ import { aboutImages, storyImages } from "../../data/images";
 import { Quote } from "lucide-react";
 
 const stats = [
-  { value: "120+", label: "Celebrations designed" },
-  { value: "18", label: "Vendor partners" },
-  { value: "12 yrs", label: "Of planning craft" },
+  { value: "Online", label: "Consultation booking" },
+  { value: "Design", label: "Mood boards & palettes" },
+  { value: "Day of", label: "On-site direction" },
 ];
 
 export default function About() {
@@ -34,10 +34,10 @@ export default function About() {
             </div>
             <div className="absolute -left-6 -top-6 hidden md:flex flex-col rounded-2xl border border-graphite/10 bg-white/95 p-5 shadow-soft">
               <span className="text-[10px] tracking-[0.32em] uppercase text-graphite/55">
-                Featured in
+                Planning for
               </span>
               <span className="mt-2 font-display text-xl text-graphite">
-                Vogue · Bazaar · The Knot
+                Weddings · Galas · Launches
               </span>
             </div>
           </div>
@@ -73,11 +73,11 @@ export default function About() {
           <figure className="mt-10 rounded-2xl border border-gold-500/30 bg-white/70 p-6">
             <Quote className="h-5 w-5 text-gold-600" />
             <blockquote className="mt-3 font-display text-lg italic text-graphite leading-relaxed">
-              “Every detail felt intentional. The studio carried the weight of
-              planning so we could carry the joy of the day.”
+              “We carry the weight of planning so you can be fully present
+              for the day itself.”
             </blockquote>
             <figcaption className="mt-4 text-xs tracking-[0.25em] uppercase text-graphite/55">
-              — Élise &amp; Marc, Sonoma Wedding
+              — Our approach
             </figcaption>
           </figure>
         </div>
