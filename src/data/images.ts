@@ -44,7 +44,7 @@ const SERVICE_IMAGE_RULES: Array<{ keywords: string[]; url: string }> = [
   },
   {
     keywords: ["day", "day-of", "month-of"],
-    url: "https://images.unsplash.com/photo-1465495976277-4387d4b0e4a6?auto=format&fit=crop&w=1100&q=80",
+    url: "https://images.unsplash.com/photo-1530023367847-a683933f4172?auto=format&fit=crop&w=1100&q=80",
   },
   {
     keywords: ["corporate", "brand", "launch"],
