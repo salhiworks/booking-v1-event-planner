@@ -20,7 +20,7 @@ export const aboutImages = {
 export const storyImages = [
   "https://images.unsplash.com/photo-1530023367847-a683933f4172?auto=format&fit=crop&w=1100&q=80",
   "https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1100&q=80",
-  "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1100&q=80",
+  "https://images.unsplash.com/photo-1525772764200-be829a350797?auto=format&fit=crop&w=1100&q=80",
 ];
 
 // Heuristic mapping by service name keyword → image url.
