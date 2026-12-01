@@ -40,7 +40,7 @@ const SERVICE_IMAGE_RULES: Array<{ keywords: string[]; url: string }> = [
   },
   {
     keywords: ["vendor", "coordination"],
-    url: "https://images.unsplash.com/photo-1554941829-202a0b2403b8?auto=format&fit=crop&w=1100&q=80",
+    url: "https://images.unsplash.com/photo-1513128034602-7814ccaddd4e?auto=format&fit=crop&w=1100&q=80",
   },
   {
     keywords: ["day", "day-of", "month-of"],
